@@ -3,6 +3,13 @@
 
 Проект создан для изучения Django REST Framework. Реализованы модели пользователей, курсов и уроков.
 
+## Технологический стек
+
+* Backend: Python 3.12, Django, Django REST Framework (DRF)
+* База данных: PostgreSQL 16
+* Очереди и планировщик: Celery, Celery Beat, Redis 7
+* Контейнеризация: Docker, Docker Compose
+
 ### Модели
 
 ### 1. Пользователи и Авторизация (Users & JWT)
@@ -42,15 +49,55 @@ DATABASES = {
     }
 }
 
+## 🚀 Запуск проекта через Docker Compose
+
+Для запуска всех сервисов (веб-сервер Django, PostgreSQL, Redis, Celery Worker, Celery Beat) 
+одной командой убедитесь, что у вас установлены Docker и Docker Compose.
+
+
 ### Клонируйте репозиторий
-git clone <url>
+git clone https://github.com/rspnsk/HomeworkDRF .
 
-### Установите зависимости
-pip install -r requirements.txt
+### 2. Настройка переменных окружения
+Создайте файл `.env` в корневой директории проекта (рядом с `docker-compose.yml`) 
+и заполните его по следующему шаблону:
 
-### Примените миграции
-python manage.py migrate
+ * Django
+SECRET_KEY=ваш_секретный_ключ_django
+DEBUG=True
 
-### Запустите сервер
-python manage.py runserver
+ * PostgreSQL (для работы внутри сети Docker HOST должен быть равен имени сервиса db)
+NAME=drfhw
+USER=postgres
+PASSWORD=your_db_password
+HOST=db
+PORT=5432
+
+ * Stripe API (тестовый секретный ключ из личного кабинета Stripe)
+STRIPE_SECRET_KEY=sk_test_ваш_тестовый_ключ
+
+ * Celery и Redis (HOST должен быть равен имени сервиса redis)
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/1
+
+### 3. Сборка и запуск контейнеров
+Выполните команду в корневой директории проекта:
+docker-compose up --build
+
+При старте контейнер `web` автоматически соберет статические файлы (`collectstatic`), 
+применит миграции базы данных (`migrate`) и запустит сервер на порту `8000`.
+
+
+## 📌 Основные эндпоинты API
+
+* **Авторизация и пользователи (`/api/users/`):**
+  * `POST /api/users/login/` — получение JWT-токенов (`access` и `refresh`)
+  * `POST /api/users/payment/create/` — создание платежа и генерация ссылки на оплату в Stripe
+  * `GET /api/users/payment/status/<id>/` — проверка статуса платежной сессии Stripe
+* **Курсы и уроки (`/api/materials/`):**
+  * `GET, POST /api/materials/courses/` — список и создание курсов
+  * `GET, PATCH, DELETE /api/materials/courses/<id>/` — просмотр, редактирование (запускает рассылку уведомлений подписчикам) и удаление курса
+  * `POST /api/materials/courses/subscribe/` — активация или отмена подписки на курс
+  * `GET, POST /api/materials/lessons/` — список и создание уроков
+  * `GET, PATCH, DELETE /api/materials/lessons/<id>/` — просмотр, редактирование и удаление урока
 
